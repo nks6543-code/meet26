@@ -36,211 +36,365 @@
 </head>
 <body class="text-slate-800 antialiased selection:bg-indigo-100 selection:text-indigo-700">
 
-    <!-- Top Header -->
-    <header class="bg-gradient-to-r from-indigo-600 via-purple-600 to-pink-500 text-white shadow-lg">
-        <div class="max-w-5xl mx-auto px-4 py-8 sm:px-6 lg:px-8">
-            <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-                <div>
-                    <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/20 backdrop-blur-sm text-xs font-semibold tracking-wide mb-2">
-                        <span>🎓 2026년 2학기 종강 기념</span>
-                    </div>
-                    <h1 class="text-2xl sm:text-3xl font-extrabold tracking-tight">
-                        우리 언제 만날까? 📅
-                    </h1>
-                    <p class="mt-1 text-indigo-100 text-sm sm:text-base">
-                        이름을 입력하고 2026년 12월 중 가능한 날짜를 모두 눌러주세요!
-                    </p>
+    <!-- Custom Notification Banner (Replaces alert) -->
+    <div id="toastMessage" class="hidden fixed bottom-5 right-5 z-50 max-w-sm bg-slate-900 text-white px-4 py-3 rounded-2xl shadow-xl flex items-center gap-3 transition-all duration-300 transform translate-y-2 opacity-0">
+        <span id="toastIcon" class="text-lg">💡</span>
+        <p id="toastText" class="text-sm font-medium"></p>
+    </div>
+
+    <!-- =========================================================
+         VIEW 1: LOBBY VIEW (Shown when no ?room=CODE is present)
+         ========================================================= -->
+    <div id="lobbyView" class="hidden min-h-screen flex flex-col">
+        <header class="bg-gradient-to-r from-indigo-600 via-purple-600 to-pink-500 text-white shadow-lg">
+            <div class="max-w-4xl mx-auto px-4 py-10 sm:px-6 text-center">
+                <div class="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-white/20 backdrop-blur-sm text-xs font-semibold tracking-wide mb-3">
+                    <span>🔒 우리끼리만 공유하는 비공개 일정 조율</span>
                 </div>
-                <div class="flex flex-wrap items-center gap-2 self-start sm:self-center">
-                    <span id="syncStatusBadge" class="px-3 py-2 rounded-xl bg-emerald-500/20 text-emerald-100 text-xs font-semibold backdrop-blur-sm border border-emerald-300/30 flex items-center gap-1.5">
-                        <span class="w-2 h-2 rounded-full bg-emerald-300 animate-pulse"></span>
-                        실시간 동기화 연결 중...
-                    </span>
-                    <button id="copyShareLinkBtn" class="px-3.5 py-2 rounded-xl bg-white text-indigo-700 hover:bg-indigo-50 text-xs sm:text-sm font-bold shadow-sm transition flex items-center gap-1.5">
-                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13.828 10.172a4 4 0 00-5.656 0l-4 4a4 4 0 105.656 5.656l1.102-1.101m-.758-4.899a4 4 0 005.656 0l4-4a4 4 0 00-5.656-5.656l-1.1 1.1"></path></svg>
-                        초대 링크 복사
-                    </button>
-                    <button id="resetAllBtn" class="px-3 py-2 rounded-xl bg-white/15 hover:bg-white/25 text-xs sm:text-sm font-medium backdrop-blur-sm transition flex items-center gap-1.5 border border-white/20">
-                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"></path></svg>
-                        초기화
-                    </button>
-                </div>
+                <h1 class="text-3xl sm:text-4xl font-extrabold tracking-tight">
+                    우리 언제 만날까? 📅
+                </h1>
+                <p class="mt-2 text-indigo-100 text-sm sm:text-base max-w-xl mx-auto">
+                    새 모임방을 만들어 초대 링크를 공유하거나, 친구에게 받은 6자리 방 코드를 입력해 입장하세요!
+                </p>
             </div>
-        </div>
-    </header>
+        </header>
 
-    <!-- Main Container -->
-    <main class="max-w-5xl mx-auto px-4 py-6 sm:px-6 lg:px-8 space-y-6">
-
-        <!-- Custom Notification Banner (Replaces alert) -->
-        <div id="toastMessage" class="hidden fixed bottom-5 right-5 z-50 max-w-sm bg-slate-900 text-white px-4 py-3 rounded-2xl shadow-xl flex items-center gap-3 transition-all duration-300 transform translate-y-2 opacity-0">
-            <span id="toastIcon" class="text-lg">💡</span>
-            <p id="toastText" class="text-sm font-medium"></p>
-        </div>
-
-        <!-- Step 1: User Name Input & Active Participant Selector -->
-        <section class="bg-white rounded-3xl shadow-sm border border-slate-200/80 p-5 sm:p-6">
-            <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
-                <div class="flex-1">
-                    <label for="userNameInput" class="block text-sm font-bold text-slate-700 mb-1.5">
-                        1. 내 이름 입력하기 (또는 아래에서 내 이름 선택)
-                    </label>
-                    <form id="addUserForm" class="flex gap-2">
-                        <input 
-                            type="text" 
-                            id="userNameInput" 
-                            placeholder="예: 김민수" 
-                            maxlength="10"
-                            class="flex-1 min-w-0 px-4 py-2.5 rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 text-sm sm:text-base transition"
-                            required
-                        >
-                        <button 
-                            type="submit" 
-                            class="px-5 py-2.5 bg-indigo-600 hover:bg-indigo-700 active:bg-indigo-800 text-white font-semibold rounded-xl text-sm sm:text-base shadow-sm transition whitespace-nowrap flex items-center gap-1.5"
-                        >
-                            <span>참여하기</span>
-                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"></path></svg>
-                        </button>
-                    </form>
-                </div>
-
-                <!-- Current Editing Status Pill -->
-                <div id="activeUserStatus" class="hidden md:flex flex-col items-end justify-center bg-indigo-50/80 border border-indigo-100 px-4 py-2.5 rounded-2xl">
-                    <span class="text-xs text-indigo-500 font-semibold">현재 날짜 선택 중인 사람</span>
-                    <div class="flex items-center gap-2 mt-0.5">
-                        <span id="activeUserColorDot" class="w-3 h-3 rounded-full bg-indigo-600"></span>
-                        <span id="activeUserNameDisplay" class="font-bold text-indigo-950 text-base"></span>
-                    </div>
-                </div>
-            </div>
-
-            <!-- Participants List (Chips) -->
-            <div class="mt-5 pt-4 border-t border-slate-100">
-                <div class="flex items-center justify-between mb-2.5">
-                    <span class="text-xs font-bold uppercase tracking-wider text-slate-400">
-                        참여 중인 친구들 (<span id="participantCount">0</span>명)
-                    </span>
-                    <span class="text-xs text-slate-400">이름을 클릭하면 해당 친구의 일정을 수정할 수 있어요</span>
-                </div>
-                <div id="participantsList" class="flex flex-wrap gap-2">
-                    <!-- Dynamic User Chips injected here -->
-                    <p id="emptyParticipantsMsg" class="text-sm text-slate-400 py-1">아직 참여한 친구가 없습니다. 위에서 이름을 입력해주세요!</p>
-                </div>
-            </div>
-        </section>
-
-        <!-- Step 2 & 3 Grid: Calendar + Results -->
-        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
-            
-            <!-- Left/Top: December 2026 Calendar (7 cols on lg) -->
-            <section class="lg:col-span-7 bg-white rounded-3xl shadow-sm border border-slate-200/80 p-5 sm:p-6 flex flex-col">
-                <div class="flex items-center justify-between mb-4">
+        <main class="max-w-4xl w-full mx-auto px-4 py-8 sm:px-6 flex-1 space-y-6">
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                <!-- Create New Room Card -->
+                <section class="bg-white rounded-3xl shadow-sm border border-slate-200/80 p-6 flex flex-col justify-between">
                     <div>
-                        <h2 class="text-lg sm:text-xl font-extrabold text-slate-900 flex items-center gap-2">
-                            <span>2026년 12월</span>
-                            <span class="text-xs font-semibold px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-600">2. 가능한 날짜 클릭</span>
-                        </h2>
-                        <p id="calendarSubGuide" class="text-xs sm:text-sm text-slate-500 mt-0.5">
-                            먼저 위에서 본인의 이름을 입력하거나 선택해주세요.
+                        <div class="w-11 h-11 rounded-2xl bg-indigo-100 text-indigo-600 flex items-center justify-center text-xl mb-4">
+                            ✨
+                        </div>
+                        <h2 class="text-xl font-extrabold text-slate-900">새 모임방 만들기</h2>
+                        <p class="text-sm text-slate-500 mt-1">
+                            모임 이름을 입력하면 우리끼리만 볼 수 있는 고유 초대 링크와 6자리 입장 코드가 발급됩니다.
+                        </p>
+
+                        <form id="createRoomForm" class="mt-5 space-y-3">
+                            <div>
+                                <label for="newRoomTitleInput" class="block text-xs font-bold text-slate-600 mb-1">모임 이름</label>
+                                <input 
+                                    type="text" 
+                                    id="newRoomTitleInput" 
+                                    placeholder="예: 2026 종강 파티, 동아리 MT" 
+                                    maxlength="24"
+                                    class="w-full px-4 py-2.5 rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-indigo-500 text-sm"
+                                    required
+                                >
+                            </div>
+                            <button 
+                                type="submit" 
+                                class="w-full py-3 px-4 rounded-xl bg-indigo-600 hover:bg-indigo-700 active:bg-indigo-800 text-white font-bold text-sm shadow-sm transition flex items-center justify-center gap-2"
+                            >
+                                <span>방 만들고 입장하기</span>
+                                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 7l5 5m0 0l-5 5m5-5H6"></path></svg>
+                            </button>
+                        </form>
+                    </div>
+                </section>
+
+                <!-- Join Room with Code Card -->
+                <section class="bg-white rounded-3xl shadow-sm border border-slate-200/80 p-6 flex flex-col justify-between">
+                    <div>
+                        <div class="w-11 h-11 rounded-2xl bg-emerald-100 text-emerald-600 flex items-center justify-center text-xl mb-4">
+                            🔑
+                        </div>
+                        <h2 class="text-xl font-extrabold text-slate-900">초대 코드로 입장하기</h2>
+                        <p class="text-sm text-slate-500 mt-1">
+                            친구에게 받은 6자리 방 코드를 입력하면 해당 모임방으로 바로 들어갑니다.
+                        </p>
+
+                        <form id="joinRoomForm" class="mt-5 space-y-3">
+                            <div>
+                                <label for="joinRoomCodeInput" class="block text-xs font-bold text-slate-600 mb-1">방 코드 (6자리)</label>
+                                <input 
+                                    type="text" 
+                                    id="joinRoomCodeInput" 
+                                    placeholder="예: A7K9P2" 
+                                    maxlength="12"
+                                    class="w-full px-4 py-2.5 rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-emerald-500 text-sm uppercase font-mono tracking-widest"
+                                    required
+                                >
+                            </div>
+                            <button 
+                                type="submit" 
+                                class="w-full py-3 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 active:bg-emerald-800 text-white font-bold text-sm shadow-sm transition flex items-center justify-center gap-2"
+                            >
+                                <span>코드로 방 입장하기</span>
+                                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 16l-4-4m0 0l4-4m-4 4h14m-5 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h7a3 3 0 013 3v1"></path></svg>
+                            </button>
+                        </form>
+                    </div>
+                </section>
+            </div>
+
+            <!-- My Local Recent Rooms (Stored ONLY on this browser for privacy) -->
+            <section class="bg-white rounded-3xl shadow-sm border border-slate-200/80 p-6">
+                <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+                    <div>
+                        <h3 class="text-base font-extrabold text-slate-900 flex items-center gap-2">
+                            <span>📌 내 최근 방문 모임방</span>
+                            <span class="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-slate-100 text-slate-500">내 기기에만 표시됨</span>
+                        </h3>
+                        <p class="text-xs text-slate-400 mt-0.5">
+                            이 목록은 본인 브라우저에만 저장되며 다른 사람에게는 절대 보이지 않습니다.
                         </p>
                     </div>
-                    <div class="flex items-center gap-1.5 text-xs">
-                        <button id="selectWeekendsBtn" class="px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 font-medium transition" title="12월 주말 전체 선택/해제">
-                            주말 일괄선택
+                </div>
+
+                <div id="recentRoomsList" class="grid grid-cols-1 sm:grid-cols-2 gap-3 mt-4">
+                    <!-- Injected by JS -->
+                </div>
+            </section>
+        </main>
+    </div>
+
+    <!-- =========================================================
+         VIEW 2: ROOM VIEW (Shown when ?room=CODE is present)
+         ========================================================= -->
+    <div id="roomView" class="hidden">
+        <!-- Top Header -->
+        <header class="bg-gradient-to-r from-indigo-600 via-purple-600 to-pink-500 text-white shadow-lg">
+            <div class="max-w-5xl mx-auto px-4 py-7 sm:px-6 lg:px-8">
+                <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+                    <div>
+                        <div class="flex flex-wrap items-center gap-2 mb-2">
+                            <button id="backToLobbyBtn" type="button" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-black/20 hover:bg-black/30 text-xs font-semibold backdrop-blur-sm transition">
+                                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M15 19l-7-7 7-7"></path></svg>
+                                <span>로비로 나가기</span>
+                            </button>
+                            <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/20 backdrop-blur-sm text-xs font-bold tracking-wider font-mono">
+                                🔑 코드: <span id="roomCodeBadge">------</span>
+                            </span>
+                        </div>
+                        <h1 id="roomTitleDisplay" class="text-2xl sm:text-3xl font-extrabold tracking-tight">
+                            우리 언제 만날까? 📅
+                        </h1>
+                        <p class="mt-1 text-indigo-100 text-sm sm:text-base">
+                            이름을 입력하고 원하는 연도·월에서 가능한 날짜를 모두 눌러주세요!
+                        </p>
+                    </div>
+                    <div class="flex flex-wrap items-center gap-2 self-start sm:self-center">
+                        <span id="syncStatusBadge" class="px-3 py-2 rounded-xl bg-emerald-500/20 text-emerald-100 text-xs font-semibold backdrop-blur-sm border border-emerald-300/30 flex items-center gap-1.5">
+                            <span class="w-2 h-2 rounded-full bg-emerald-300 animate-pulse"></span>
+                            실시간 동기화 연결 중...
+                        </span>
+                        <button id="copyShareLinkBtn" class="px-3.5 py-2 rounded-xl bg-white text-indigo-700 hover:bg-indigo-50 text-xs sm:text-sm font-bold shadow-sm transition flex items-center gap-1.5">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13.828 10.172a4 4 0 00-5.656 0l-4 4a4 4 0 105.656 5.656l1.102-1.101m-.758-4.899a4 4 0 005.656 0l4-4a4 4 0 00-5.656-5.656l-1.1 1.1"></path></svg>
+                            초대 링크·코드 복사
+                        </button>
+                        <button id="resetAllBtn" class="px-2.5 py-2 rounded-xl bg-white/10 hover:bg-white/20 text-xs font-medium backdrop-blur-sm transition flex items-center gap-1 border border-white/15" title="방장 전용 초기화">
+                            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"></path></svg>
+                            초기화
                         </button>
                     </div>
                 </div>
+            </div>
+        </header>
 
-                <!-- Weekday Headers -->
-                <div class="grid grid-cols-7 gap-1 sm:gap-2 text-center mb-2">
-                    <div class="text-xs font-bold text-rose-500 py-1">일</div>
-                    <div class="text-xs font-bold text-slate-500 py-1">월</div>
-                    <div class="text-xs font-bold text-slate-500 py-1">화</div>
-                    <div class="text-xs font-bold text-slate-500 py-1">수</div>
-                    <div class="text-xs font-bold text-slate-500 py-1">목</div>
-                    <div class="text-xs font-bold text-slate-500 py-1">금</div>
-                    <div class="text-xs font-bold text-blue-500 py-1">토</div>
-                </div>
+        <!-- Main Container -->
+        <main class="max-w-5xl mx-auto px-4 py-6 sm:px-6 lg:px-8 space-y-6">
 
-                <!-- Calendar Days Grid (2026-12-01 is Tuesday) -->
-                <div id="calendarGrid" class="grid grid-cols-7 gap-1.5 sm:gap-2 flex-1">
-                    <!-- Days injected by JS -->
-                </div>
-
-                <!-- Legend -->
-                <div class="mt-4 pt-3 border-t border-slate-100 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500">
-                    <div class="flex items-center gap-3">
-                        <span class="flex items-center gap-1">
-                            <span class="w-3 h-3 rounded-sm border-2 border-indigo-600 bg-indigo-50 inline-block"></span> 내 선택
-                        </span>
-                        <span class="flex items-center gap-1">
-                            <span class="w-3 h-3 rounded-sm bg-emerald-500 inline-block"></span> 전원 가능!
-                        </span>
+            <!-- Step 1: User Name Input & Active Participant Selector -->
+            <section class="bg-white rounded-3xl shadow-sm border border-slate-200/80 p-5 sm:p-6">
+                <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
+                    <div class="flex-1">
+                        <label for="userNameInput" class="block text-sm font-bold text-slate-700 mb-1.5">
+                            1. 내 이름 입력하기 (또는 아래에서 내 이름 선택)
+                        </label>
+                        <form id="addUserForm" class="flex gap-2">
+                            <input 
+                                type="text" 
+                                id="userNameInput" 
+                                placeholder="예: 김민수" 
+                                maxlength="10"
+                                class="flex-1 min-w-0 px-4 py-2.5 rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 text-sm sm:text-base transition"
+                                required
+                            >
+                            <button 
+                                type="submit" 
+                                class="px-5 py-2.5 bg-indigo-600 hover:bg-indigo-700 active:bg-indigo-800 text-white font-semibold rounded-xl text-sm sm:text-base shadow-sm transition whitespace-nowrap flex items-center gap-1.5"
+                            >
+                                <span>참여하기</span>
+                                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"></path></svg>
+                            </button>
+                        </form>
                     </div>
-                    <span>* 12월 25일(금) 성탄절</span>
+
+                    <!-- Current Editing Status Pill (Visible on both Mobile and Desktop) -->
+                    <div id="activeUserStatus" class="hidden flex-row md:flex-col items-center md:items-end justify-between md:justify-center bg-indigo-50/80 border border-indigo-100 px-4 py-2.5 rounded-2xl">
+                        <span class="text-xs text-indigo-500 font-semibold">현재 날짜 선택 중인 사람</span>
+                        <div class="flex items-center gap-2 md:mt-0.5">
+                            <span id="activeUserColorDot" class="w-3 h-3 rounded-full bg-indigo-600"></span>
+                            <span id="activeUserNameDisplay" class="font-bold text-indigo-950 text-sm sm:text-base"></span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Participants List (Chips) -->
+                <div class="mt-5 pt-4 border-t border-slate-100">
+                    <div class="flex flex-wrap items-center justify-between gap-1 mb-2.5">
+                        <span class="text-xs font-bold uppercase tracking-wider text-slate-400">
+                            참여 중인 친구들 (<span id="participantCount">0</span>명)
+                        </span>
+                        <span class="text-xs text-slate-400">이름을 클릭하면 해당 친구의 일정을 수정할 수 있어요</span>
+                    </div>
+                    <div id="participantsList" class="flex flex-wrap gap-2">
+                        <!-- Dynamic User Chips injected here -->
+                        <p id="emptyParticipantsMsg" class="text-sm text-slate-400 py-1">아직 참여한 친구가 없습니다. 위에서 이름을 입력해주세요!</p>
+                    </div>
                 </div>
             </section>
 
-            <!-- Right/Bottom: Automatic Matching Results (5 cols on lg) -->
-            <section class="lg:col-span-5 flex flex-col gap-6">
+            <!-- Step 2 & 3 Grid: Calendar + Results -->
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
                 
-                <!-- Best Dates Card (100% Match) -->
-                <div class="bg-gradient-to-br from-emerald-500 to-teal-600 rounded-3xl shadow-md p-5 sm:p-6 text-white">
-                    <div class="flex items-center justify-between mb-3">
-                        <div class="flex items-center gap-2">
-                            <span class="text-2xl">🎉</span>
-                            <h2 class="text-lg sm:text-xl font-extrabold">모두가 되는 날!</h2>
+                <!-- Left/Top: Multi-Year & Month Calendar (7 cols on lg) -->
+                <section class="lg:col-span-7 bg-white rounded-3xl shadow-sm border border-slate-200/80 p-5 sm:p-6 flex flex-col">
+                    <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+                        <div>
+                            <div class="flex flex-wrap items-center gap-1.5">
+                                <button id="prevMonthBtn" type="button" class="p-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 transition" title="이전 달">
+                                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M15 19l-7-7 7-7"></path></svg>
+                                </button>
+                                <select id="yearSelect" aria-label="연도 선택" class="px-2.5 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200/80 text-slate-900 font-extrabold text-sm sm:text-base focus:outline-none focus:ring-2 focus:ring-indigo-500 cursor-pointer">
+                                    <option value="2026" selected>2026년</option>
+                                    <option value="2027">2027년</option>
+                                    <option value="2028">2028년</option>
+                                </select>
+                                <select id="monthSelect" aria-label="월 선택" class="px-2.5 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200/80 text-slate-900 font-extrabold text-sm sm:text-base focus:outline-none focus:ring-2 focus:ring-indigo-500 cursor-pointer">
+                                    <option value="1">1월</option>
+                                    <option value="2">2월</option>
+                                    <option value="3">3월</option>
+                                    <option value="4">4월</option>
+                                    <option value="5">5월</option>
+                                    <option value="6">6월</option>
+                                    <option value="7">7월</option>
+                                    <option value="8">8월</option>
+                                    <option value="9">9월</option>
+                                    <option value="10">10월</option>
+                                    <option value="11">11월</option>
+                                    <option value="12" selected>12월</option>
+                                </select>
+                                <button id="nextMonthBtn" type="button" class="p-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 transition" title="다음 달">
+                                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M9 5l7 7-7 7"></path></svg>
+                                </button>
+                                <span class="text-xs font-semibold px-2.5 py-1 rounded-full bg-indigo-50 text-indigo-600">2. 날짜 클릭</span>
+                            </div>
+                            <p id="calendarSubGuide" class="text-xs sm:text-sm text-slate-500 mt-1.5">
+                                먼저 위에서 본인의 이름을 입력하거나 선택해주세요.
+                            </p>
                         </div>
-                        <span id="allMatchBadge" class="px-2.5 py-1 rounded-full bg-white/20 text-xs font-bold backdrop-blur-sm">
-                            0일 발견
-                        </span>
-                    </div>
-                    <p class="text-emerald-50 text-xs sm:text-sm mb-4">
-                        참여한 모든 인원(<span id="totalUsersInBanner" class="font-bold underline">0</span>명)이 공통으로 가능한 날짜입니다.
-                    </p>
-
-                    <div id="perfectMatchContainer" class="space-y-2.5 max-h-64 overflow-y-auto pr-1">
-                        <!-- Perfect match dates injected here -->
-                        <div class="bg-white/15 backdrop-blur-sm rounded-2xl p-4 text-center text-sm text-emerald-50 border border-white/20">
-                            친구들이 날짜를 선택하면<br>모두가 모일 수 있는 날이 여기에 자동으로 표시됩니다!
+                        <div class="flex items-center gap-1.5 text-xs">
+                            <button id="selectWeekendsBtn" type="button" class="px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 font-medium transition" title="현재 월 주말 전체 선택/해제">
+                                주말 일괄선택
+                            </button>
+                            <button id="clearDatesBtn" type="button" class="px-2.5 py-1.5 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-600 font-medium transition" title="현재 월 내 선택 전체 해제">
+                                이번 달 해제
+                            </button>
                         </div>
                     </div>
-                </div>
 
-                <!-- Runner-up / Daily Breakdown Card -->
-                <div class="bg-white rounded-3xl shadow-sm border border-slate-200/80 p-5 sm:p-6 flex-1 flex flex-col">
-                    <div class="flex items-center justify-between mb-3">
-                        <h3 class="text-base font-extrabold text-slate-800 flex items-center gap-1.5">
-                            <span>📊</span> 날짜별 참여 가능 현황
-                        </h3>
-                        <span class="text-xs text-slate-400">인원 많은 순</span>
+                    <!-- Weekday Headers -->
+                    <div class="grid grid-cols-7 gap-1 sm:gap-2 text-center mb-2">
+                        <div class="text-xs font-bold text-rose-500 py-1">일</div>
+                        <div class="text-xs font-bold text-slate-500 py-1">월</div>
+                        <div class="text-xs font-bold text-slate-500 py-1">화</div>
+                        <div class="text-xs font-bold text-slate-500 py-1">수</div>
+                        <div class="text-xs font-bold text-slate-500 py-1">목</div>
+                        <div class="text-xs font-bold text-slate-500 py-1">금</div>
+                        <div class="text-xs font-bold text-blue-500 py-1">토</div>
                     </div>
+
+                    <!-- Calendar Days Grid -->
+                    <div id="calendarGrid" class="grid grid-cols-7 gap-1.5 sm:gap-2 flex-1">
+                        <!-- Days injected by JS -->
+                    </div>
+
+                    <!-- Legend -->
+                    <div class="mt-4 pt-3 border-t border-slate-100 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500">
+                        <div class="flex items-center gap-3">
+                            <span class="flex items-center gap-1">
+                                <span class="w-3 h-3 rounded-sm border-2 border-indigo-600 bg-indigo-50 inline-block"></span> 내 선택
+                            </span>
+                            <span class="flex items-center gap-1">
+                                <span class="w-3 h-3 rounded-sm bg-emerald-500 inline-block"></span> 전원 가능!
+                            </span>
+                        </div>
+                        <span>* 상단에서 연도·월 변경 가능</span>
+                    </div>
+                </section>
+
+                <!-- Right/Bottom: Automatic Matching Results (5 cols on lg) -->
+                <section class="lg:col-span-5 flex flex-col gap-6">
                     
-                    <div id="rankingContainer" class="space-y-2.5 overflow-y-auto max-h-72 pr-1 flex-1">
-                        <p class="text-sm text-slate-400 text-center py-8">
-                            선택된 날짜가 아직 없습니다.
+                    <!-- Best Dates Card (100% Match) -->
+                    <div class="bg-gradient-to-br from-emerald-500 to-teal-600 rounded-3xl shadow-md p-5 sm:p-6 text-white">
+                        <div class="flex items-center justify-between mb-3">
+                            <div class="flex items-center gap-2">
+                                <span class="text-2xl">🎉</span>
+                                <h2 class="text-lg sm:text-xl font-extrabold">모두가 되는 날!</h2>
+                            </div>
+                            <span id="allMatchBadge" class="px-2.5 py-1 rounded-full bg-white/20 text-xs font-bold backdrop-blur-sm">
+                                0일 발견
+                            </span>
+                        </div>
+                        <p class="text-emerald-50 text-xs sm:text-sm mb-4">
+                            참여한 모든 인원(<span id="totalUsersInBanner" class="font-bold underline">0</span>명)이 공통으로 가능한 날짜입니다.
                         </p>
+
+                        <div id="perfectMatchContainer" class="space-y-2.5 max-h-64 overflow-y-auto pr-1">
+                            <div class="bg-white/15 backdrop-blur-sm rounded-2xl p-4 text-center text-sm text-emerald-50 border border-white/20">
+                                친구들이 날짜를 선택하면<br>모두가 모일 수 있는 날이 여기에 자동으로 표시됩니다!
+                            </div>
+                        </div>
                     </div>
 
-                    <!-- Share / Copy Summary Button -->
-                    <button id="copyResultBtn" class="mt-4 w-full py-3 px-4 rounded-xl bg-slate-900 hover:bg-slate-800 active:bg-slate-950 text-white font-semibold text-sm transition flex items-center justify-center gap-2 shadow-sm">
-                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 5H6a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2v-1M8 5a2 2 0 002 2h2a2 2 0 002-2M8 5a2 2 0 012-2h2a2 2 0 012 2m0 0h2a2 2 0 012 2v3m2 4H10m0 0l3-3m-3 3l3 3"></path></svg>
-                        <span>카톡 공유용 결과 복사하기</span>
-                    </button>
-                </div>
+                    <!-- Runner-up / Daily Breakdown Card -->
+                    <div class="bg-white rounded-3xl shadow-sm border border-slate-200/80 p-5 sm:p-6 flex-1 flex flex-col">
+                        <div class="flex items-center justify-between mb-3">
+                            <h3 class="text-base font-extrabold text-slate-800 flex items-center gap-1.5">
+                                <span>📊</span> 날짜별 참여 가능 현황
+                            </h3>
+                            <span class="text-xs text-slate-400">인원 많은 순</span>
+                        </div>
+                        
+                        <div id="rankingContainer" class="space-y-2.5 overflow-y-auto max-h-72 pr-1 flex-1">
+                            <p class="text-sm text-slate-400 text-center py-8">
+                                선택된 날짜가 아직 없습니다.
+                            </p>
+                        </div>
 
-            </section>
-        </div>
-    </main>
+                        <!-- Share / Copy Summary Button -->
+                        <button id="copyResultBtn" class="mt-4 w-full py-3 px-4 rounded-xl bg-slate-900 hover:bg-slate-800 active:bg-slate-950 text-white font-semibold text-sm transition flex items-center justify-center gap-2 shadow-sm">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 5H6a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2v-1M8 5a2 2 0 002 2h2a2 2 0 002-2M8 5a2 2 0 012-2h2a2 2 0 012 2m0 0h2a2 2 0 012 2v3m2 4H10m0 0l3-3m-3 3l3 3"></path></svg>
+                            <span>카톡 공유용 결과 복사하기</span>
+                        </button>
+                    </div>
 
-    <!-- Confirmation Modal for Reset -->
+                </section>
+            </div>
+        </main>
+    </div>
+
+    <!-- Confirmation Modal for Reset (PIN Protected) -->
     <div id="confirmModal" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-sm flex items-center justify-center p-4">
         <div class="bg-white rounded-3xl max-w-sm w-full p-6 shadow-2xl transform transition-all">
-            <h3 class="text-lg font-extrabold text-slate-900">모든 기록을 초기화할까요?</h3>
-            <p class="text-sm text-slate-500 mt-2">
-                입력된 모든 친구들의 이름과 선택한 날짜 데이터가 삭제됩니다.
+            <h3 class="text-lg font-extrabold text-slate-900">이 방의 기록을 초기화할까요?</h3>
+            <p class="text-sm text-slate-500 mt-1.5">
+                실수로 초기화되는 것을 막기 위해 비밀번호(<span class="font-bold text-slate-700">1225</span>)를 입력해주세요.
             </p>
-            <div class="mt-6 flex gap-2.5 justify-end">
+            <input 
+                type="password" 
+                id="resetPinInput" 
+                placeholder="비밀번호 4자리 입력" 
+                maxlength="8"
+                class="mt-3 w-full px-3.5 py-2.5 rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-rose-500 text-sm"
+            >
+            <div class="mt-5 flex gap-2.5 justify-end">
                 <button id="cancelResetBtn" class="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold text-sm transition">
                     취소
                 </button>
@@ -254,13 +408,7 @@
     <script type="module">
         import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
         import { getAuth, signInAnonymously, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
-        import { getFirestore, doc, setDoc, deleteDoc, onSnapshot, collection, getDocs } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
-
-        /**
-         * 2026년 12월 종강 기념 약속 조율기 (온라인 실시간 동기화 버전)
-         * - 2026년 12월 1일은 화요일(요일 인덱스 2)이며, 총 31일까지 있습니다.
-         * - 클라우드 데이터베이스를 통해 여러 기기에서 동시에 접속해도 실시간으로 일정이 병합됩니다.
-         */
+        import { getFirestore, doc, setDoc, deleteDoc, onSnapshot, collection } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
 
         // Distinct vibrant colors for participants
         const USER_COLORS = [
@@ -274,17 +422,49 @@
             { bg: 'bg-teal-500', text: 'text-teal-700', light: 'bg-teal-50', border: 'border-teal-300', hex: '#14b8a6' }
         ];
 
-        // Korean Day Names
+        // Korean Day Names & Fixed Public Holidays
         const DAY_NAMES = ['일', '월', '화', '수', '목', '금', '토'];
+        const FIXED_HOLIDAYS = {
+            '01-01': '신정',
+            '03-01': '삼일절',
+            '05-05': '어린이날',
+            '06-06': '현충일',
+            '08-15': '광복절',
+            '10-03': '개천절',
+            '10-09': '한글날',
+            '12-25': '성탄'
+        };
 
-        // December 2026 Calendar Constants
-        const YEAR = 2026;
-        const MONTH = 12; // December
-        const FIRST_DAY_OF_WEEK = new Date(YEAR, MONTH - 1, 1).getDay(); // 2 (Tuesday)
-        const DAYS_IN_MONTH = 31;
+        // Currently Viewed Calendar Year & Month (Defaults to Dec 2026)
+        let currentYear = 2026;
+        let currentMonth = 12;
+
+        // Date Key Helper ('YYYY-MM-DD') & Backward Compatibility for legacy numbers (2026-12)
+        function formatDateKey(year, month, day) {
+            return `${year}-${String(month).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
+        }
+
+        function parseDateKey(key) {
+            const [y, m, d] = key.split('-').map(Number);
+            return { year: y, month: m, day: d };
+        }
+
+        function normalizeStoredDates(rawDates) {
+            const set = new Set();
+            if (!Array.isArray(rawDates)) return set;
+            rawDates.forEach(item => {
+                if (typeof item === 'number') {
+                    // Legacy December 2026 numeric day compatibility
+                    set.add(formatDateKey(2026, 12, item));
+                } else if (typeof item === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(item)) {
+                    set.add(item);
+                }
+            });
+            return set;
+        }
 
         // Application State
-        let participants = []; // Array of { id, name, color, dates: Set<number>, createdAt: number }
+        let participants = []; // Array of { id, name, color, dates: Set<string>, createdAt: number }
         let activeUserId = null;
 
         // Cloud Sync Variables
@@ -294,11 +474,7 @@
         let isCloudReady = false;
         const appId = typeof __app_id !== 'undefined' ? __app_id : 'december-2026-meetup';
 
-        /**
-         * [외부 배포(Netlify 등)용 클라우드 설정]
-         * 무료 Firebase 프로젝트에서 발급받은 firebaseConfig 객체를 아래에 붙여넣으면
-         * 외부 사이트에서도 모든 기기가 실시간으로 동기화됩니다!
-         */
+        // Firebase Configuration
         const EXTERNAL_FIREBASE_CONFIG = {
             apiKey: "AIzaSyDyTVm7UYOXKv_uPvxVOFrIKLBixlPpwik",
             authDomain: "meet26final.firebaseapp.com",
@@ -309,12 +485,29 @@
             measurementId: "G-KDQMXEZWJR"
         };
 
-        // Room ID from URL parameter (allows separate groups if desired, defaults to 'default-room')
+        // Room ID & Optional Room Title from URL parameters
         const urlParams = new URLSearchParams(window.location.search);
-        const roomId = urlParams.get('room') || 'default-room';
-        const collectionName = `meetup_2026_12_${roomId}`;
+        const rawRoomParam = urlParams.get('room');
+        // Preserve exact 'default-room' lowercase if used, otherwise uppercase 6-char room codes
+        const roomId = rawRoomParam
+            ? (rawRoomParam.trim().toLowerCase() === 'default-room' ? 'default-room' : rawRoomParam.trim().toUpperCase())
+            : null;
+        const urlRoomTitle = urlParams.get('title') ? urlParams.get('title').trim() : '';
+        const collectionName = roomId ? `meetup_2026_12_${roomId}` : '';
 
-        // DOM Elements
+        // View & Lobby DOM Elements
+        const lobbyView = document.getElementById('lobbyView');
+        const roomView = document.getElementById('roomView');
+        const createRoomForm = document.getElementById('createRoomForm');
+        const newRoomTitleInput = document.getElementById('newRoomTitleInput');
+        const joinRoomForm = document.getElementById('joinRoomForm');
+        const joinRoomCodeInput = document.getElementById('joinRoomCodeInput');
+        const recentRoomsList = document.getElementById('recentRoomsList');
+        const backToLobbyBtn = document.getElementById('backToLobbyBtn');
+        const roomCodeBadge = document.getElementById('roomCodeBadge');
+        const roomTitleDisplay = document.getElementById('roomTitleDisplay');
+
+        // Room DOM Elements
         const addUserForm = document.getElementById('addUserForm');
         const userNameInput = document.getElementById('userNameInput');
         const participantsList = document.getElementById('participantsList');
@@ -322,6 +515,10 @@
         const activeUserStatus = document.getElementById('activeUserStatus');
         const activeUserNameDisplay = document.getElementById('activeUserNameDisplay');
         const activeUserColorDot = document.getElementById('activeUserColorDot');
+        const prevMonthBtn = document.getElementById('prevMonthBtn');
+        const nextMonthBtn = document.getElementById('nextMonthBtn');
+        const yearSelect = document.getElementById('yearSelect');
+        const monthSelect = document.getElementById('monthSelect');
         const calendarGrid = document.getElementById('calendarGrid');
         const calendarSubGuide = document.getElementById('calendarSubGuide');
         const perfectMatchContainer = document.getElementById('perfectMatchContainer');
@@ -329,13 +526,123 @@
         const totalUsersInBanner = document.getElementById('totalUsersInBanner');
         const rankingContainer = document.getElementById('rankingContainer');
         const selectWeekendsBtn = document.getElementById('selectWeekendsBtn');
+        const clearDatesBtn = document.getElementById('clearDatesBtn');
         const copyResultBtn = document.getElementById('copyResultBtn');
         const copyShareLinkBtn = document.getElementById('copyShareLinkBtn');
         const resetAllBtn = document.getElementById('resetAllBtn');
         const confirmModal = document.getElementById('confirmModal');
+        const resetPinInput = document.getElementById('resetPinInput');
         const cancelResetBtn = document.getElementById('cancelResetBtn');
         const confirmResetBtn = document.getElementById('confirmResetBtn');
         const syncStatusBadge = document.getElementById('syncStatusBadge');
+
+        // Local Storage Helper for Private "My Recent Rooms" (Stored ONLY on user's own device)
+        const RECENT_ROOMS_STORAGE_KEY = 'meetup_my_private_rooms_v1';
+
+        function getMyRecentRooms() {
+            try {
+                const raw = localStorage.getItem(RECENT_ROOMS_STORAGE_KEY);
+                if (!raw) {
+                    // Pre-populate legacy default room so existing data is immediately accessible
+                    const initial = [{
+                        code: 'default-room',
+                        title: '2026년 12월 종강 모임 (기본방)',
+                        lastVisited: Date.now()
+                    }];
+                    localStorage.setItem(RECENT_ROOMS_STORAGE_KEY, JSON.stringify(initial));
+                    return initial;
+                }
+                return JSON.parse(raw);
+            } catch (e) {
+                return [];
+            }
+        }
+
+        function saveRoomToMyHistory(code, title) {
+            try {
+                const list = getMyRecentRooms();
+                const existingIdx = list.findIndex(r => r.code === code);
+                const resolvedTitle = title || (existingIdx >= 0 ? list[existingIdx].title : `모임방 (${code})`);
+                const updatedItem = {
+                    code,
+                    title: resolvedTitle,
+                    lastVisited: Date.now()
+                };
+                if (existingIdx >= 0) {
+                    list.splice(existingIdx, 1);
+                }
+                list.unshift(updatedItem);
+                localStorage.setItem(RECENT_ROOMS_STORAGE_KEY, JSON.stringify(list.slice(0, 15)));
+            } catch (e) {
+                // Ignore storage errors
+            }
+        }
+
+        function removeRoomFromMyHistory(code, e) {
+            e.stopPropagation();
+            try {
+                const list = getMyRecentRooms().filter(r => r.code !== code);
+                localStorage.setItem(RECENT_ROOMS_STORAGE_KEY, JSON.stringify(list));
+                renderLobbyRooms();
+                showToast('내 목록에서 방이 삭제되었습니다.', '🗑️');
+            } catch (err) {}
+        }
+
+        function generateRoomCode() {
+            const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; // Excludes confusing I, O, 0, 1
+            let code = '';
+            for (let i = 0; i < 6; i++) {
+                code += chars.charAt(Math.floor(Math.random() * chars.length));
+            }
+            return code;
+        }
+
+        function enterRoom(code, title = '') {
+            const trimmed = code.trim();
+            if (!trimmed) return;
+            const cleanCode = trimmed.toLowerCase() === 'default-room' ? 'default-room' : trimmed.toUpperCase();
+            const targetUrl = new URL(window.location.href);
+            targetUrl.searchParams.set('room', cleanCode);
+            if (title) {
+                targetUrl.searchParams.set('title', title);
+            } else {
+                targetUrl.searchParams.delete('title');
+            }
+            window.location.href = targetUrl.toString();
+        }
+
+        function renderLobbyRooms() {
+            const rooms = getMyRecentRooms();
+            if (rooms.length === 0) {
+                recentRoomsList.innerHTML = `
+                    <div class="col-span-full bg-slate-50 border border-dashed border-slate-200 rounded-2xl p-6 text-center text-sm text-slate-400">
+                        아직 방문한 모임방이 없습니다.<br>위에서 새 모임방을 만들거나 친구의 초대 코드로 입장해보세요!
+                    </div>
+                `;
+                return;
+            }
+
+            recentRoomsList.innerHTML = '';
+            rooms.forEach(room => {
+                const card = document.createElement('div');
+                card.className = 'group cursor-pointer p-4 rounded-2xl border border-slate-200 hover:border-indigo-400 bg-slate-50/60 hover:bg-indigo-50/40 transition flex items-center justify-between';
+                card.innerHTML = `
+                    <div class="min-w-0 pr-2">
+                        <div class="font-extrabold text-slate-800 text-sm sm:text-base truncate">${room.title}</div>
+                        <div class="text-xs text-slate-500 font-mono mt-0.5">코드: <span class="font-bold text-indigo-600">${room.code}</span></div>
+                    </div>
+                    <div class="flex items-center gap-1.5 shrink-0">
+                        <span class="px-2.5 py-1 rounded-lg bg-white border border-slate-200 text-xs font-bold text-indigo-600 group-hover:bg-indigo-600 group-hover:text-white transition">입장</span>
+                        <button type="button" class="del-room-btn p-1.5 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition" title="목록에서 제거">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg>
+                        </button>
+                    </div>
+                `;
+                card.addEventListener('click', () => enterRoom(room.code, room.title));
+                card.querySelector('.del-room-btn').addEventListener('click', (e) => removeRoomFromMyHistory(room.code, e));
+                recentRoomsList.appendChild(card);
+            });
+        }
 
         // Toast Notification Helper
         let toastTimeout;
@@ -423,7 +730,7 @@
                             name: data.name || '이름없음',
                             color: USER_COLORS[data.colorIndex % USER_COLORS.length] || USER_COLORS[0],
                             colorIndex: data.colorIndex || 0,
-                            dates: new Set(Array.isArray(data.dates) ? data.dates : []),
+                            dates: normalizeStoredDates(data.dates),
                             createdAt: data.createdAt || 0
                         });
                     });
@@ -526,17 +833,18 @@
                 return;
             }
 
-            if (activeUser.dates.has(day)) {
-                activeUser.dates.delete(day);
+            const dateKey = formatDateKey(currentYear, currentMonth, day);
+            if (activeUser.dates.has(dateKey)) {
+                activeUser.dates.delete(dateKey);
             } else {
-                activeUser.dates.add(day);
+                activeUser.dates.add(dateKey);
             }
 
             renderAll();
             await saveParticipantToCloud(activeUser);
         }
 
-        // Toggle all December 2026 weekends (Sat/Sun) for active user
+        // Toggle all weekends (Sat/Sun) in currentYear/currentMonth for active user
         async function toggleWeekends() {
             const activeUser = getActiveUser();
             if (!activeUser) {
@@ -545,25 +853,75 @@
                 return;
             }
 
-            const weekendDays = [];
-            for (let d = 1; d <= DAYS_IN_MONTH; d++) {
-                const dow = new Date(YEAR, MONTH - 1, d).getDay();
+            const daysInMonth = new Date(currentYear, currentMonth, 0).getDate();
+            const weekendKeys = [];
+            for (let d = 1; d <= daysInMonth; d++) {
+                const dow = new Date(currentYear, currentMonth - 1, d).getDay();
                 if (dow === 0 || dow === 6) {
-                    weekendDays.push(d);
+                    weekendKeys.push(formatDateKey(currentYear, currentMonth, d));
                 }
             }
 
-            const allSelected = weekendDays.every(d => activeUser.dates.has(d));
+            const allSelected = weekendKeys.every(k => activeUser.dates.has(k));
             if (allSelected) {
-                weekendDays.forEach(d => activeUser.dates.delete(d));
-                showToast(`${activeUser.name}님의 12월 주말 선택이 모두 해제되었습니다.`, '🗓️');
+                weekendKeys.forEach(k => activeUser.dates.delete(k));
+                showToast(`${activeUser.name}님의 ${currentMonth}월 주말 선택이 모두 해제되었습니다.`, '🗓️');
             } else {
-                weekendDays.forEach(d => activeUser.dates.add(d));
-                showToast(`${activeUser.name}님의 12월 주말이 모두 선택되었습니다!`, '✨');
+                weekendKeys.forEach(k => activeUser.dates.add(k));
+                showToast(`${activeUser.name}님의 ${currentMonth}월 주말이 모두 선택되었습니다!`, '✨');
             }
 
             renderAll();
             await saveParticipantToCloud(activeUser);
+        }
+
+        // Clear all selected dates in currentYear/currentMonth for active user
+        async function clearActiveUserDates() {
+            const activeUser = getActiveUser();
+            if (!activeUser) {
+                showToast('먼저 본인의 이름을 입력하거나 선택해주세요!', '☝️');
+                userNameInput.focus();
+                return;
+            }
+
+            const prefix = `${currentYear}-${String(currentMonth).padStart(2, '0')}-`;
+            const keysInCurrentMonth = Array.from(activeUser.dates).filter(k => k.startsWith(prefix));
+
+            if (keysInCurrentMonth.length === 0) {
+                showToast(`${currentYear}년 ${currentMonth}월에 해제할 날짜가 없습니다.`, 'ℹ️');
+                return;
+            }
+
+            keysInCurrentMonth.forEach(k => activeUser.dates.delete(k));
+            showToast(`${activeUser.name}님의 ${currentYear}년 ${currentMonth}월 선택이 해제되었습니다.`, '🧹');
+            renderAll();
+            await saveParticipantToCloud(activeUser);
+        }
+
+        // Change Month Helper
+        function changeMonth(delta) {
+            let newMonth = currentMonth + delta;
+            let newYear = currentYear;
+
+            if (newMonth < 1) {
+                newMonth = 12;
+                newYear -= 1;
+            } else if (newMonth > 12) {
+                newMonth = 1;
+                newYear += 1;
+            }
+
+            // Keep within dropdown bounds (2026 ~ 2028)
+            if (newYear < 2026 || newYear > 2028) {
+                showToast('2026년 1월부터 2028년 12월까지 이동할 수 있습니다.', '📅');
+                return;
+            }
+
+            currentYear = newYear;
+            currentMonth = newMonth;
+            yearSelect.value = String(currentYear);
+            monthSelect.value = String(currentMonth);
+            renderAll();
         }
 
         // Remove a participant
@@ -611,7 +969,7 @@
                 activeUserStatus.classList.add('flex');
                 activeUserNameDisplay.textContent = activeUser.name;
                 activeUserColorDot.className = `w-3 h-3 rounded-full ${activeUser.color.bg}`;
-                calendarSubGuide.innerHTML = `<span class="font-bold text-indigo-600">${activeUser.name}</span>님이 가능한 날짜를 캘린더에서 눌러주세요. (현재 ${activeUser.dates.size}일 선택됨)`;
+                calendarSubGuide.innerHTML = `<span class="font-bold text-indigo-600">${activeUser.name}</span>님이 가능한 날짜를 눌러주세요. (전체 ${activeUser.dates.size}일 선택됨)`;
             } else {
                 activeUserStatus.classList.add('hidden');
                 activeUserStatus.classList.remove('flex');
@@ -654,29 +1012,35 @@
             });
         }
 
-        // Render December 2026 Calendar Grid
+        // Render Calendar Grid for currentYear & currentMonth
         function renderCalendar() {
             calendarGrid.innerHTML = '';
+            yearSelect.value = String(currentYear);
+            monthSelect.value = String(currentMonth);
+
             const activeUser = getActiveUser();
             const totalUsers = participants.length;
+            const firstDayOfWeek = new Date(currentYear, currentMonth - 1, 1).getDay();
+            const daysInMonth = new Date(currentYear, currentMonth, 0).getDate();
 
-            // Empty cells before December 1st (Tuesday -> 2 empty cells: Sun, Mon)
-            for (let i = 0; i < FIRST_DAY_OF_WEEK; i++) {
+            // Empty cells before 1st day of month
+            for (let i = 0; i < firstDayOfWeek; i++) {
                 const emptyCell = document.createElement('div');
                 emptyCell.className = 'aspect-square rounded-2xl bg-slate-50/50';
                 calendarGrid.appendChild(emptyCell);
             }
 
-            // Days 1 to 31
-            for (let day = 1; day <= DAYS_IN_MONTH; day++) {
-                const dateObj = new Date(YEAR, MONTH - 1, day);
+            // Days 1 to daysInMonth
+            for (let day = 1; day <= daysInMonth; day++) {
+                const dateObj = new Date(currentYear, currentMonth - 1, day);
                 const dayOfWeek = dateObj.getDay(); // 0: Sun, 6: Sat
-                const isChristmas = day === 25;
+                const dateKey = formatDateKey(currentYear, currentMonth, day);
+                const holidayLabel = FIXED_HOLIDAYS[`${String(currentMonth).padStart(2, '0')}-${String(day).padStart(2, '0')}`] || '';
 
                 // Find participants available on this day
-                const availableUsers = participants.filter(p => p.dates.has(day));
+                const availableUsers = participants.filter(p => p.dates.has(dateKey));
                 const isPerfectMatch = totalUsers > 0 && availableUsers.length === totalUsers;
-                const isSelectedByActiveUser = activeUser ? activeUser.dates.has(day) : false;
+                const isSelectedByActiveUser = activeUser ? activeUser.dates.has(dateKey) : false;
 
                 const dayBtn = document.createElement('button');
                 dayBtn.type = 'button';
@@ -685,7 +1049,7 @@
                 let bgClass = 'bg-white hover:bg-slate-50 border-slate-200/80';
                 let textClass = 'text-slate-800';
 
-                if (dayOfWeek === 0 || isChristmas) {
+                if (dayOfWeek === 0 || holidayLabel) {
                     textClass = 'text-rose-600';
                 } else if (dayOfWeek === 6) {
                     textClass = 'text-blue-600';
@@ -705,7 +1069,7 @@
                 topRow.className = 'w-full flex items-center justify-between';
                 topRow.innerHTML = `
                     <span class="text-xs sm:text-sm font-extrabold ${textClass}">${day}</span>
-                    ${isPerfectMatch ? '<span class="text-xs" title="전원 가능!">👑</span>' : (isChristmas ? '<span class="text-[10px] font-bold text-rose-500">성탄</span>' : '')}
+                    ${isPerfectMatch ? '<span class="text-xs" title="전원 가능!">👑</span>' : (holidayLabel ? `<span class="text-[9px] sm:text-[10px] font-bold text-rose-500 truncate max-w-[32px]">${holidayLabel}</span>` : '')}
                 `;
 
                 // Bottom Row: Dots representing each available participant
@@ -727,7 +1091,41 @@
             }
         }
 
-        // Render Automatic Match & Ranking Results
+        // Collect All Selected Dates Across All Years & Months
+        function buildAllDailyStats() {
+            const allKeysSet = new Set();
+            participants.forEach(p => {
+                p.dates.forEach(k => allKeysSet.add(k));
+            });
+
+            const totalUsers = participants.length;
+            const dailyStats = [];
+
+            Array.from(allKeysSet).sort().forEach(dateKey => {
+                const availableUsers = participants.filter(p => p.dates.has(dateKey));
+                if (availableUsers.length === 0) return;
+
+                const unavailableUsers = participants.filter(p => !p.dates.has(dateKey));
+                const { year, month, day } = parseDateKey(dateKey);
+                const dow = DAY_NAMES[new Date(year, month - 1, day).getDay()];
+
+                dailyStats.push({
+                    dateKey,
+                    year,
+                    month,
+                    day,
+                    dow,
+                    count: availableUsers.length,
+                    users: availableUsers,
+                    missingUsers: unavailableUsers,
+                    isPerfect: availableUsers.length === totalUsers
+                });
+            });
+
+            return dailyStats;
+        }
+
+        // Render Automatic Match & Ranking Results (Across All Months)
         function renderResults() {
             const totalUsers = participants.length;
 
@@ -746,21 +1144,7 @@
                 return;
             }
 
-            // Build daily stats
-            const dailyStats = [];
-            for (let day = 1; day <= DAYS_IN_MONTH; day++) {
-                const availableUsers = participants.filter(p => p.dates.has(day));
-                if (availableUsers.length > 0) {
-                    const dow = DAY_NAMES[new Date(YEAR, MONTH - 1, day).getDay()];
-                    dailyStats.push({
-                        day,
-                        dow,
-                        count: availableUsers.length,
-                        users: availableUsers,
-                        isPerfect: availableUsers.length === totalUsers
-                    });
-                }
-            }
+            const dailyStats = buildAllDailyStats();
 
             // 1. Perfect Match Dates (100% of participants)
             const perfectDates = dailyStats.filter(item => item.isPerfect);
@@ -777,16 +1161,17 @@
                 perfectMatchContainer.innerHTML = '';
                 perfectDates.forEach(item => {
                     const card = document.createElement('div');
-                    card.className = 'bg-white text-slate-900 rounded-2xl p-3.5 shadow-sm flex items-center justify-between';
+                    card.className = 'bg-white text-slate-900 rounded-2xl p-3.5 shadow-sm flex items-center justify-between cursor-pointer hover:bg-emerald-50 transition';
+                    card.title = '클릭하면 해당 월 달력으로 이동합니다';
                     card.innerHTML = `
                         <div class="flex items-center gap-3">
-                            <div class="w-10 h-10 rounded-xl bg-emerald-100 text-emerald-700 font-extrabold flex flex-col items-center justify-center leading-tight">
-                                <span class="text-sm">${item.day}일</span>
+                            <div class="w-12 h-11 rounded-xl bg-emerald-100 text-emerald-700 font-extrabold flex flex-col items-center justify-center leading-tight">
+                                <span class="text-xs">${item.month}/${item.day}</span>
                                 <span class="text-[10px]">(${item.dow})</span>
                             </div>
                             <div>
                                 <div class="font-extrabold text-sm sm:text-base text-slate-900">
-                                    2026년 12월 ${item.day}일 (${item.dow}요일)
+                                    ${item.year}년 ${item.month}월 ${item.day}일 (${item.dow}요일)
                                 </div>
                                 <div class="text-xs text-emerald-600 font-semibold">
                                     👑 전원 참석 가능 (${item.count}/${totalUsers}명)
@@ -794,12 +1179,17 @@
                             </div>
                         </div>
                     `;
+                    card.addEventListener('click', () => {
+                        currentYear = item.year;
+                        currentMonth = item.month;
+                        renderCalendar();
+                    });
                     perfectMatchContainer.appendChild(card);
                 });
             }
 
-            // 2. Daily Breakdown (Sorted by count desc, then day asc)
-            dailyStats.sort((a, b) => b.count - a.count || a.day - b.day);
+            // 2. Daily Breakdown (Sorted by count desc, then date asc)
+            dailyStats.sort((a, b) => b.count - a.count || a.dateKey.localeCompare(b.dateKey));
 
             if (dailyStats.length === 0) {
                 rankingContainer.innerHTML = `
@@ -812,7 +1202,7 @@
                 dailyStats.forEach(item => {
                     const ratioPercent = Math.round((item.count / totalUsers) * 100);
                     const row = document.createElement('div');
-                    row.className = `p-3 rounded-2xl border ${item.isPerfect ? 'bg-emerald-50/70 border-emerald-200' : 'bg-slate-50 border-slate-200/70'}`;
+                    row.className = `p-3 rounded-2xl border cursor-pointer transition ${item.isPerfect ? 'bg-emerald-50/70 border-emerald-200 hover:bg-emerald-100/60' : 'bg-slate-50 border-slate-200/70 hover:bg-slate-100/70'}`;
 
                     const userBadges = item.users.map(u => 
                         `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-semibold bg-white border border-slate-200 text-slate-700">
@@ -820,10 +1210,16 @@
                         </span>`
                     ).join('');
 
+                    const missingText = (!item.isPerfect && item.missingUsers.length > 0)
+                        ? `<div class="mt-1.5 text-[11px] text-rose-500 font-medium">❌ 불참: ${item.missingUsers.map(u => u.name).join(', ')}</div>`
+                        : '';
+
+                    const yearPrefix = item.year !== 2026 ? `${item.year}년 ` : '';
+
                     row.innerHTML = `
                         <div class="flex items-center justify-between mb-1.5">
                             <div class="flex items-center gap-2">
-                                <span class="font-extrabold text-sm text-slate-800">12월 ${item.day}일 (${item.dow})</span>
+                                <span class="font-extrabold text-sm text-slate-800">${yearPrefix}${item.month}월 ${item.day}일 (${item.dow})</span>
                                 ${item.isPerfect ? '<span class="text-[11px] px-2 py-0.5 rounded-full bg-emerald-500 text-white font-bold">전원가능</span>' : ''}
                             </div>
                             <span class="text-xs font-bold ${item.isPerfect ? 'text-emerald-700' : 'text-indigo-600'}">
@@ -836,7 +1232,13 @@
                         <div class="flex flex-wrap gap-1">
                             ${userBadges}
                         </div>
+                        ${missingText}
                     `;
+                    row.addEventListener('click', () => {
+                        currentYear = item.year;
+                        currentMonth = item.month;
+                        renderCalendar();
+                    });
                     rankingContainer.appendChild(row);
                 });
             }
@@ -858,35 +1260,27 @@
 
             const totalUsers = participants.length;
             const participantNames = participants.map(p => p.name).join(', ');
-            const dailyStats = [];
+            const dailyStats = buildAllDailyStats();
+            const perfectDates = dailyStats.filter(d => d.isPerfect);
+            const titleText = roomTitleDisplay.textContent.replace(' 📅', '').trim();
 
-            for (let day = 1; day <= DAYS_IN_MONTH; day++) {
-                const availableUsers = participants.filter(p => p.dates.has(day));
-                if (availableUsers.length > 0) {
-                    const dow = DAY_NAMES[new Date(YEAR, MONTH - 1, day).getDay()];
-                    dailyStats.push({ day, dow, count: availableUsers.length, users: availableUsers });
-                }
-            }
-
-            const perfectDates = dailyStats.filter(d => d.count === totalUsers);
-
-            let summary = `🎓 [2026년 12월 종강 모임 날짜 조율 결과]\n`;
+            let summary = `📅 [${titleText} 날짜 조율 결과]\n`;
             summary += `👥 참여 인원 (${totalUsers}명): ${participantNames}\n\n`;
 
             if (perfectDates.length > 0) {
                 summary += `🎉 모두가 되는 날!\n`;
                 perfectDates.forEach(d => {
-                    summary += `✅ 12월 ${d.day}일 (${d.dow}요일)\n`;
+                    summary += `✅ ${d.year}년 ${d.month}월 ${d.day}일 (${d.dow}요일)\n`;
                 });
             } else {
                 summary += `😢 아직 전원 모두 가능한 날이 없습니다.\n`;
-                dailyStats.sort((a, b) => b.count - a.count || a.day - b.day);
+                dailyStats.sort((a, b) => b.count - a.count || a.dateKey.localeCompare(b.dateKey));
                 const topDates = dailyStats.slice(0, 3);
                 if (topDates.length > 0) {
                     summary += `\n📊 가장 많이 모이는 후보 날짜:\n`;
                     topDates.forEach(d => {
-                        const names = d.users.map(u => u.name).join(', ');
-                        summary += `• 12월 ${d.day}일(${d.dow}) - ${d.count}/${totalUsers}명 (${names})\n`;
+                        const missingNames = d.missingUsers.map(u => u.name).join(', ');
+                        summary += `• ${d.year}년 ${d.month}월 ${d.day}일(${d.dow}) - ${d.count}/${totalUsers}명 (❌ ${missingNames} 불참)\n`;
                     });
                 }
             }
@@ -894,43 +1288,109 @@
             copyTextToClipboard(summary, '카톡 공유용 결과가 클립보드에 복사되었습니다!');
         }
 
-        // Copy Invite Link
+        // Copy Invite Link & Room Code
         function handleCopyShareLink() {
             const shareUrl = window.location.href;
-            copyTextToClipboard(shareUrl, '초대 링크가 복사되었습니다! 친구들에게 공유해보세요.');
+            const titleText = roomTitleDisplay.textContent.replace(' 📅', '').trim();
+            const inviteMessage = `[${titleText}] 일정 조율 초대장 📅\n아래 링크를 눌러 가능한 날짜를 선택해주세요!\n\n👉 링크: ${shareUrl}\n🔑 입장 코드: ${roomId}`;
+            copyTextToClipboard(inviteMessage, '초대 링크와 입장 코드가 복사되었습니다!');
         }
 
-        // Reset All Data
+        // Reset All Data (Protected by PIN: 1225)
         async function handleConfirmReset() {
+            const enteredPin = resetPinInput.value.trim();
+            if (enteredPin !== '1225') {
+                showToast('비밀번호가 일치하지 않습니다. (힌트: 1225)', '🔒');
+                resetPinInput.focus();
+                return;
+            }
+
             const toDelete = [...participants];
             participants = [];
             activeUserId = null;
+            resetPinInput.value = '';
             confirmModal.classList.add('hidden');
             renderAll();
-            showToast('모든 데이터가 초기화되었습니다.', '🧹');
+            showToast('이 방의 모든 데이터가 초기화되었습니다.', '🧹');
 
             for (const user of toDelete) {
                 await deleteParticipantFromCloud(user.id);
             }
         }
 
-        // Event Listeners
+        // Event Listeners (Lobby)
+        createRoomForm.addEventListener('submit', (e) => {
+            e.preventDefault();
+            const title = newRoomTitleInput.value.trim();
+            if (!title) return;
+            const newCode = generateRoomCode();
+            saveRoomToMyHistory(newCode, title);
+            enterRoom(newCode, title);
+        });
+
+        joinRoomForm.addEventListener('submit', (e) => {
+            e.preventDefault();
+            const rawInput = joinRoomCodeInput.value.trim();
+            if (!rawInput) return;
+            const code = rawInput.toLowerCase() === 'default-room' ? 'default-room' : rawInput.toUpperCase();
+            saveRoomToMyHistory(code, '');
+            enterRoom(code);
+        });
+
+        backToLobbyBtn.addEventListener('click', () => {
+            const baseUrl = window.location.origin + window.location.pathname;
+            window.location.href = baseUrl;
+        });
+
+        // Event Listeners (Room)
         addUserForm.addEventListener('submit', handleAddUser);
+        prevMonthBtn.addEventListener('click', () => changeMonth(-1));
+        nextMonthBtn.addEventListener('click', () => changeMonth(1));
+        yearSelect.addEventListener('change', (e) => {
+            currentYear = Number(e.target.value);
+            renderCalendar();
+        });
+        monthSelect.addEventListener('change', (e) => {
+            currentMonth = Number(e.target.value);
+            renderCalendar();
+        });
         selectWeekendsBtn.addEventListener('click', toggleWeekends);
+        clearDatesBtn.addEventListener('click', clearActiveUserDates);
         copyResultBtn.addEventListener('click', handleCopyResult);
         copyShareLinkBtn.addEventListener('click', handleCopyShareLink);
 
         resetAllBtn.addEventListener('click', () => {
+            resetPinInput.value = '';
             confirmModal.classList.remove('hidden');
+            setTimeout(() => resetPinInput.focus(), 50);
         });
         cancelResetBtn.addEventListener('click', () => {
+            resetPinInput.value = '';
             confirmModal.classList.add('hidden');
         });
         confirmResetBtn.addEventListener('click', handleConfirmReset);
 
-        // Initialize App on Load
-        renderAll();
-        initCloudSync();
+        // Initialize App Based on Whether ?room=CODE Exists
+        if (!roomId) {
+            // Show Lobby View
+            lobbyView.classList.remove('hidden');
+            renderLobbyRooms();
+        } else {
+            // Show Specific Room View
+            roomView.classList.remove('hidden');
+            roomCodeBadge.textContent = roomId;
+
+            const savedRooms = getMyRecentRooms();
+            const matchedRoom = savedRooms.find(r => r.code === roomId);
+            const displayTitle = urlRoomTitle || (matchedRoom ? matchedRoom.title : `모임방 (${roomId})`);
+
+            roomTitleDisplay.textContent = `${displayTitle} 📅`;
+            document.title = `${displayTitle} - 약속 조율기`;
+            saveRoomToMyHistory(roomId, displayTitle);
+
+            renderAll();
+            initCloudSync();
+        }
     </script>
 </body>
 </html>
